@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estudo dos negócios de borracha</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<style>
+:root {
+  --bg: #f4f5f7; --card: #ffffff; --header: #14213d; --line: #e3e6eb;
+  --text: #1f2430; --muted: #6b7280; --on-dark: #ffffff;
+  --accent: #1d4e89; --accent-soft: #e3ecf7;
+  --pos: #1e8e4e; --neg: #c0392b; --gap: 16px; --radius: 10px;
+}
+body.exp { --accent: #c0561f; --accent-soft: #fbe9df; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: var(--gap); }
+header.top { background: var(--header); color: var(--on-dark); border-radius: var(--radius); padding: 20px 24px 0; margin-bottom: var(--gap); }
+.top-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+header.top h1 { font-size: 24px; font-weight: 650; margin: 2px 0 4px; }
+header.top p.sub { font-size: 13px; opacity: .8; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.fg { display: flex; flex-direction: column; gap: 4px; }
+.fg label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: rgba(255,255,255,.7); }
+.fg select { padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: var(--on-dark); font-size: 13px; min-width: 110px; }
+.fg select option { background: var(--header); color: var(--on-dark); }
+button.reset { padding: 7px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,.35); background: transparent; color: var(--on-dark); font-size: 13px; cursor: pointer; }
+button.reset:hover { background: rgba(255,255,255,.12); }
+.tabs { display: flex; gap: 4px; margin-top: 18px; }
+.tab { appearance: none; border: 0; background: transparent; color: rgba(255,255,255,.75); font: inherit; font-size: 15px; font-weight: 600; padding: 10px 18px; border-radius: 8px 8px 0 0; cursor: pointer; }
+.tab:hover { color: #fff; background: rgba(255,255,255,.08); }
+.tab[aria-selected="true"] { background: var(--bg); color: var(--accent); }
+.lede { background: var(--card); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 14px 18px; margin-bottom: var(--gap); font-size: 15px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.lede b { font-variant-numeric: tabular-nums; }
+.section-title { font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 2px 10px; display: flex; align-items: center; gap: 10px; }
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--gap); }
+.kpi { background: var(--card); border-radius: var(--radius); padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06); border-top: 3px solid var(--accent); }
+.kpi .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.kpi .val { font-size: 26px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.kpi .val small { font-size: 14px; font-weight: 500; color: var(--muted); margin: 0 3px; }
+.kpi .chg { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: var(--gap); }
+.grid3 { display: grid; grid-template-columns: 2fr 1fr; gap: var(--gap); }
+.card { background: var(--card); border-radius: var(--radius); padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.06); min-width: 0; }
+.card h3 { font-size: 15px; font-weight: 650; margin-bottom: 2px; }
+.card .note { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+.chart-box { position: relative; height: 320px; }
+.chart-box.tall { height: 380px; }
+.full { margin-top: var(--gap); }
+.table-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+.scroll { overflow-x: auto; }
+table.dt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.dt th { text-align: right; padding: 9px 10px; border-bottom: 2px solid var(--line); color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; user-select: none; }
+table.dt.sortable th { cursor: pointer; }
+table.dt.sortable th:hover { color: var(--text); }
+table.dt td { text-align: right; padding: 8px 10px; border-bottom: 1px solid #f0f1f4; white-space: nowrap; }
+table.dt th:first-child, table.dt td:first-child { text-align: left; }
+table.dt tbody tr:hover { background: #f8f9fb; }
+table.dt tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
+table.dt td.muted, table.dt tr.thin td { color: var(--muted); }
+.pos { color: var(--pos); } .neg { color: var(--neg); }
+.bar { display: inline-block; height: 8px; border-radius: 2px; vertical-align: middle; margin-right: 6px; background: var(--accent); }
+footer { margin: 22px 2px 8px; font-size: 12px; color: var(--muted); }
+footer p + p { margin-top: 4px; }
+@media (max-width: 900px) { .grid3 { grid-template-columns: 1fr; } }
+@media (max-width: 768px) {
+  .top-row { flex-direction: column; align-items: flex-start; }
+  .grid2 { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+}
+@media print {
+  body { background: #fff; }
+  .wrap { max-width: none; }
+  .filters, .tabs, .table-tools { display: none; }
+  header.top { padding-bottom: 16px; }
+  .card, .kpi { box-shadow: none; border: 1px solid var(--line); break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <div>
+        <div class="eyebrow">Borracha natural TSNR · NCM 4001.22.00 · Brasil</div>
+        <h1>Estudo dos negócios de borracha</h1>
+        <p class="sub">Volume, preço médio e principais países, separados por modalidade</p>
+      </div>
+      <div class="filters">
+        <div class="fg"><label for="f-de">Ano inicial</label><select id="f-de"></select></div>
+        <div class="fg"><label for="f-ate">Ano final (referência)</label><select id="f-ate"></select></div>
+        <div class="fg"><label for="f-mes">Meses</label><select id="f-mes"></select></div>
+        <div class="fg"><label for="f-pais" id="f-pais-lbl">País</label><select id="f-pais"></select></div>
+        <button class="reset" id="f-reset" type="button">Limpar filtros</button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Modalidade">
+      <button class="tab" role="tab" data-fluxo="imp" id="tab-imp" aria-selected="true">Importação</button>
+      <button class="tab" role="tab" data-fluxo="exp" id="tab-exp" aria-selected="false">Exportação</button>
+    </nav>
+  </header>
+
+  <div class="lede" id="lede">Carregando…</div>
+
+  <div class="section-title" id="t-kpi">Indicadores</div>
+  <section class="kpis">
+    <div class="kpi"><div class="lbl">Volume</div><div class="val" id="k-vol">–</div><div class="chg" id="k-vol-c"></div></div>
+    <div class="kpi"><div class="lbl">Valor FOB</div><div class="val" id="k-fob">–</div><div class="chg" id="k-fob-c"></div></div>
+    <div class="kpi"><div class="lbl">Preço médio FOB</div><div class="val" id="k-preco">–</div><div class="chg" id="k-preco-c"></div></div>
+    <div class="kpi" id="kpi-cif-box"><div class="lbl">Preço médio CIF</div><div class="val" id="k-cif">–</div><div class="chg" id="k-cif-c"></div></div>
+    <div class="kpi"><div class="lbl" id="k-top-lbl">Maior país</div><div class="val" id="k-top">–</div><div class="chg" id="k-top-c"></div></div>
+    <div class="kpi"><div class="lbl">Países com operação</div><div class="val" id="k-npais">–</div><div class="chg" id="k-npais-c"></div></div>
+  </section>
+
+  <div class="section-title" id="t-players">Maiores países</div>
+  <section class="grid3">
+    <div class="card">
+      <h3 id="h-top-vol">Maiores países por volume</h3>
+      <p class="note" id="n-top-vol">Toneladas no período de referência.</p>
+      <div class="chart-box tall"><canvas id="ch-top-vol"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Participação no volume</h3>
+      <p class="note">Cinco maiores países e os demais somados.</p>
+      <div class="chart-box tall"><canvas id="ch-share"></canvas></div>
+    </div>
+  </section>
+  <div class="card full">
+    <h3 id="h-top-preco">Preço médio FOB por país</h3>
+    <p class="note" id="n-top-preco">US$ por kg no período de referência.</p>
+    <div class="chart-box tall"><canvas id="ch-top-preco"></canvas></div>
+  </div>
+
+  <div class="section-title">Volume ao longo do tempo</div>
+  <section class="grid2">
+    <div class="card">
+      <h3>Volume anual por país</h3>
+      <p class="note">Toneladas por ano, com os cinco maiores países do período filtrado e os demais. * ano incompleto.</p>
+      <div class="chart-box"><canvas id="ch-vol-anual"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Volume mensal</h3>
+      <p class="note">Toneladas por mês.</p>
+      <div class="chart-box"><canvas id="ch-vol-mensal"></canvas></div>
+    </div>
+  </section>
+
+  <div class="section-title">Preço médio ao longo do tempo</div>
+  <section class="grid2">
+    <div class="card">
+      <h3>Preço médio anual (US$/kg)</h3>
+      <p class="note" id="n-preco-anual">Valor do ano dividido pelo volume do ano.</p>
+      <div class="chart-box"><canvas id="ch-preco-anual"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Preço médio mensal FOB (US$/kg)</h3>
+      <p class="note">Meses com menos de 5 t ficam de fora, porque lotes pequenos distorcem o preço.</p>
+      <div class="chart-box"><canvas id="ch-preco-mensal"></canvas></div>
+    </div>
+  </section>
+
+  <div class="section-title">Tabelas</div>
+  <div class="card">
+    <h3 id="h-tab-paises">Países no período de referência</h3>
+    <p class="note" id="n-tab-paises"></p>
+    <div class="table-tools"><label><input type="checkbox" id="tab-pequenos"> mostrar países com menos de 1 t</label></div>
+    <div class="scroll"><table class="dt sortable" id="tab-paises"></table></div>
+  </div>
+  <div class="card full">
+    <h3>Ano a ano</h3>
+    <p class="note">Volume em toneladas, valor em US$ milhões e preço médio em US$/kg, respeitando os filtros. Variações contra os mesmos meses do ano anterior. * ano incompleto.</p>
+    <div class="scroll"><table class="dt sortable" id="tab-anual"></table></div>
+  </div>
+  <div class="card full">
+    <h3>Volume mensal por ano (t)</h3>
+    <p class="note">Cada linha é um mês e cada coluna um ano; quanto mais forte a cor, maior o volume.</p>
+    <div class="scroll"><table class="dt" id="tab-matriz"></table></div>
+  </div>
+
+  <footer>
+    <p>Fonte: ComexStat (MDIC), consultas de importação e exportação da NCM 4001.22.00 por país. Volume em quilograma líquido convertido em toneladas; preço médio = valor US$ ÷ kg, calculado só com pelo menos 1 t. O preço CIF (só na importação) inclui frete e seguro.</p>
+    <p>Dados até <span id="data-date"></span> · gerado em <span id="gen-date"></span>.</p>
+  </footer>
+</div>
+
+<script>
+const RAW = {"imp":[[2026,4,"Indonésia",8010437.0,8565013.0,3931200.0],[2026,9,"Indonésia",7883351.0,8278504.0,3144960.0],[2026,7,"Indonésia",7283991.0,7694750.0,3124835.0],[2026,5,"Indonésia",6219787.0,6567139.0,2903040.0],[2026,3,"Indonésia",6128509.0,6511575.0,3024000.0],[2026,8,"Tailândia",5863800.0,6203475.0,2357040.0],[2026,4,"Tailândia",5790633.0,6138607.0,2728320.0],[2026,9,"Tailândia",5433840.0,6056322.0,2167200.0],[2026,10,"Indonésia",5128884.0,5450129.0,2057724.0],[2026,8,"Costa do Marfim",4946987.0,5088153.0,2278080.0],[2026,8,"Indonésia",4878468.0,5170797.0,2036160.0],[2026,3,"Tailândia",4835462.0,5152827.0,2362920.0],[2026,5,"Tailândia",4651218.0,4922846.0,2121000.0],[2026,10,"Tailândia",4546881.0,4866623.0,1801236.0],[2026,1,"Indonésia",4358787.0,4658294.0,2237760.0],[2026,6,"Indonésia",4206148.0,4415137.0,1895040.0],[2026,7,"Tailândia",4007167.0,4229936.0,1706915.0],[2026,6,"Tailândia",3948120.0,4153000.0,1764840.0],[2026,2,"Tailândia",3368004.0,3593875.0,1626240.0],[2026,10,"Costa do Marfim",3273337.0,3352445.0,1386000.0],[2026,3,"Costa do Marfim",3078740.0,3199225.0,1635200.0],[2026,1,"Costa do Marfim",3042514.0,3158254.0,1639960.0],[2026,1,"Tailândia",2983977.0,3181632.0,1501920.0],[2026,5,"Malásia",2744700.0,2914952.0,1260000.0],[2026,3,"Malásia",2687643.0,2852494.0,1292760.0],[2026,4,"Malásia",2549077.0,2707637.0,1199520.0],[2026,7,"Costa do Marfim",2430346.0,2496936.0,1169280.0],[2026,10,"Malásia",2309147.0,2411414.0,909720.0],[2026,6,"Malásia",2287370.0,2378073.0,1005480.0],[2026,5,"Costa do Marfim",2076972.0,2130335.0,1048320.0],[2026,2,"Indonésia",2051789.0,2189227.0,987840.0],[2026,6,"Costa do Marfim",2034129.0,2097194.0,1010520.0],[2026,4,"Costa do Marfim",2025080.0,2082920.0,1068480.0],[2026,8,"Malásia",1957204.0,2041161.0,768600.0],[2026,9,"Malásia",1893227.0,1975082.0,738360.0],[2026,9,"Costa do Marfim",1733990.0,1768648.0,745920.0],[2026,7,"Malásia",1694655.0,1760521.0,670322.0],[2026,2,"Malásia",1499319.0,1598963.0,771120.0],[2026,1,"Colômbia",1497909.0,1527833.0,787500.0],[2026,1,"Malásia",1417400.0,1510923.0,743402.0],[2026,7,"Colômbia",1373681.0,1399914.0,584640.0],[2026,10,"Colômbia",1257833.0,1281183.0,524160.0],[2026,2,"Costa do Marfim",1197946.0,1237976.0,627200.0],[2026,9,"Vietnã",931742.0,1048500.0,381120.0],[2026,5,"Vietnã",787112.0,824651.0,354640.0],[2026,10,"Vietnã",747543.0,817029.0,264620.0],[2026,6,"Colômbia",690135.0,702319.0,322560.0],[2026,6,"Vietnã",632516.0,661755.0,267120.0],[2026,8,"Vietnã",600595.0,692235.0,247260.0],[2026,7,"Vietnã",582311.0,647529.0,252000.0],[2026,2,"Colômbia",575749.0,589057.0,302400.0],[2026,2,"Singapura",546235.0,580195.0,272160.0],[2026,2,"Vietnã",534118.0,551111.0,241920.0],[2026,1,"Vietnã",499631.0,517099.0,221760.0],[2026,9,"Colômbia",489568.0,497317.0,201600.0],[2026,3,"Vietnã",469775.0,482866.0,212940.0],[2026,3,"Colômbia",434799.0,444404.0,221760.0],[2026,5,"Colômbia",217948.0,222342.0,100800.0],[2026,4,"Vietnã",197202.0,202012.0,90720.0],[2026,8,"Colômbia",145261.0,147285.0,60480.0],[2026,6,"Costa Rica",136685.0,143866.0,60480.0],[2026,8,"Singapura",118582.0,123551.0,45360.0],[2026,2,"Estados Unidos",93043.0,98404.0,40320.0],[2026,8,"Países Baixos (Holanda)",89708.0,106442.0,40320.0],[2026,2,"Países Baixos (Holanda)",87448.0,90761.0,40320.0],[2026,4,"Colômbia",85035.0,86775.0,40320.0],[2026,5,"Países Baixos (Holanda)",48838.0,50510.0,20160.0],[2026,1,"Países Baixos (Holanda)",47115.0,49733.0,20160.0],[2026,8,"Libéria",46332.0,48213.0,20160.0],[2026,1,"Estados Unidos",46321.0,49201.0,20160.0],[2026,7,"Camarões",44529.0,45736.0,20160.0],[2026,8,"Camarões",44484.0,45736.0,20160.0],[2026,6,"Gana",41613.0,43481.0,20160.0],[2026,7,"Gana",41613.0,43481.0,20160.0],[2026,2,"Japão",37956.0,46405.0,12600.0],[2026,5,"Japão",33632.0,38094.0,11340.0],[2026,7,"Japão",18278.0,20563.0,6300.0],[2026,6,"Libéria",5682.0,6683.0,2520.0],[2026,3,"Libéria",4641.0,4689.0,2520.0],[2026,3,"Itália",1520.0,2098.0,146.0],[2026,9,"Hong Kong",792.0,866.0,63.0],[2026,1,"China",350.0,375.0,4.0],[2026,3,"China",350.0,354.0,1.0],[2026,10,"França",297.0,381.0,1.0],[2026,4,"China",8.0,8.0,0.0],[2026,10,"Alemanha",2.0,14.0,0.0],[2025,7,"Indonésia",8756591.0,9421765.0,4415040.0],[2025,3,"Indonésia",7959390.0,8655713.0,3596040.0],[2025,7,"Tailândia",7791868.0,8333027.0,3729600.0],[2025,6,"Indonésia",7780191.0,8272639.0,3729600.0],[2025,4,"Indonésia",7740509.0,8367817.0,3548160.0],[2025,5,"Tailândia",7400950.0,7856380.0,3228120.0],[2025,2,"Costa do Marfim",6873893.0,7100180.0,3338720.0],[2025,4,"Costa do Marfim",6516561.0,6791740.0,3146080.0],[2025,12,"Indonésia",6349271.0,6823704.0,3245760.0],[2025,6,"Tailândia",6296060.0,6652697.0,2777040.0],[2025,1,"Indonésia",6212286.0,6781795.0,2963520.0],[2025,2,"Indonésia",5835113.0,6368691.0,2673720.0],[2025,1,"Costa do Marfim",5808848.0,5967297.0,2854318.0],[2025,3,"Tailândia",5602378.0,5939457.0,2461200.0],[2025,4,"Tailândia",5538295.0,5874787.0,2449440.0],[2025,5,"Indonésia",5529020.0,6030094.0,2540160.0],[2025,9,"Indonésia",5514621.0,6002550.0,2983680.0],[2025,8,"Costa do Marfim",5340510.0,5522100.0,2740640.0],[2025,3,"Costa do Marfim",5336405.0,5528852.0,2563680.0],[2025,1,"Tailândia",5157236.0,5482289.0,2255400.0],[2025,8,"Indonésia",4873175.0,5175671.0,2499840.0],[2025,9,"Tailândia",4816640.0,5177200.0,2429280.0],[2025,4,"Malásia",4810493.0,5095502.0,2222640.0],[2025,7,"Costa do Marfim",4752586.0,4894221.0,2334080.0],[2025,10,"Indonésia",4703779.0,5135155.0,2520000.0],[2025,11,"Indonésia",4692301.0,5074839.0,2484374.0],[2025,2,"Tailândia",4640421.0,4888761.0,2068920.0],[2025,8,"Tailândia",4606409.0,4934534.0,2233980.0],[2025,9,"Costa do Marfim",4451071.0,4615594.0,2434880.0],[2025,10,"Tailândia",3859493.0,4121162.0,1937040.0],[2025,5,"Costa do Marfim",3574126.0,3706649.0,1697920.0],[2025,10,"Costa do Marfim",3235788.0,3340380.0,1776320.0],[2025,11,"Tailândia",2879155.0,3064978.0,1449000.0],[2025,1,"Malásia",2828416.0,2960160.0,1305360.0],[2025,6,"Costa do Marfim",2762143.0,2856979.0,1319320.0],[2025,12,"Tailândia",2544843.0,2706112.0,1275960.0],[2025,2,"Malásia",2460635.0,2581542.0,1116360.0],[2025,7,"Malásia",2398614.0,2584315.0,1197000.0],[2025,12,"Costa do Marfim",2278920.0,2359290.0,1227520.0],[2025,11,"Costa do Marfim",2196688.0,2284802.0,1245440.0],[2025,11,"Malásia",1824727.0,1938319.0,934920.0],[2025,12,"Colômbia",1752401.0,1791395.0,927360.0],[2025,8,"Malásia",1518438.0,1619520.0,806400.0],[2025,6,"Malásia",1508170.0,1590014.0,725760.0],[2025,9,"Malásia",1472822.0,1573058.0,806400.0],[2025,11,"Colômbia",1324776.0,1354028.0,705600.0],[2025,10,"Malásia",1262096.0,1344418.0,640080.0],[2025,3,"Malásia",1137087.0,1185353.0,514080.0],[2025,5,"Malásia",1131570.0,1199535.0,509040.0],[2025,3,"Colômbia",1011321.0,1031895.0,483840.0],[2025,7,"Vietnã",979406.0,1018828.0,401280.0],[2025,1,"Colômbia",975385.0,998275.0,483840.0],[2025,10,"Colômbia",969319.0,989604.0,524160.0],[2025,9,"Colômbia",963979.0,983785.0,524160.0],[2025,12,"Malásia",945032.0,1001587.0,488880.0],[2025,2,"Vietnã",855364.0,940658.0,372960.0],[2025,7,"Colômbia",846506.0,865269.0,443520.0],[2025,2,"Colômbia",846409.0,861762.0,403200.0],[2025,3,"Vietnã",840745.0,902076.0,340800.0],[2025,11,"Vietnã",742606.0,780181.0,346500.0],[2025,4,"Vietnã",636352.0,676339.0,262080.0],[2025,1,"Vietnã",617111.0,678601.0,267120.0],[2025,9,"Vietnã",597297.0,657656.0,262920.0],[2025,12,"Vietnã",576760.0,606516.0,272160.0],[2025,10,"Vietnã",493154.0,514621.0,210420.0],[2025,6,"Vietnã",470734.0,492872.0,191520.0],[2025,4,"Colômbia",467094.0,479326.0,221760.0],[2025,5,"Colômbia",427656.0,435604.0,201600.0],[2025,8,"Vietnã",407840.0,441500.0,167580.0],[2025,5,"Taiwan (Formosa)",372155.0,390381.0,158760.0],[2025,8,"Colômbia",294922.0,300484.0,161280.0],[2025,4,"Brasil",221760.0,230924.0,84000.0],[2025,5,"Vietnã",161679.0,170112.0,70560.0],[2025,4,"Taiwan (Formosa)",159168.0,167377.0,68040.0],[2025,2,"Camarões",125611.0,130336.0,60480.0],[2025,6,"Taiwan (Formosa)",105975.0,110829.0,45360.0],[2025,2,"Itália",95891.0,100381.0,42561.0],[2025,4,"França",94333.0,96839.0,42560.0],[2025,12,"Singapura",81442.0,87466.0,40320.0],[2025,7,"Gana",80937.0,85299.0,40320.0],[2025,8,"Singapura",80032.0,85715.0,40320.0],[2025,5,"Camarões",79857.0,83975.0,40320.0],[2025,3,"Brasil",55440.0,57167.0,21000.0],[2025,6,"Guatemala",49265.0,54774.0,22260.0],[2025,3,"Camarões",43897.0,44386.0,20160.0],[2025,6,"Camarões",42661.0,44017.0,20160.0],[2025,4,"Guatemala",42641.0,43853.0,20160.0],[2025,5,"Japão",41365.0,48721.0,12600.0],[2025,8,"Guatemala",39471.0,40947.0,20160.0],[2025,9,"Guatemala",39471.0,40947.0,20160.0],[2025,6,"Colômbia",38272.0,39235.0,20160.0],[2025,4,"Japão",23504.0,63105.0,7560.0],[2025,3,"Japão",15767.0,30016.0,5040.0],[2025,7,"Suíça",4949.0,5905.0,105.0],[2025,2,"Camboja",2402.0,3355.0,1000.0],[2025,6,"China",500.0,672.0,38.0],[2025,5,"China",500.0,507.0,1.0],[2025,9,"França",319.0,407.0,2.0],[2025,5,"França",87.0,91.0,2.0],[2025,2,"França",80.0,81.0,2.0],[2025,3,"França",72.0,87.0,2.0],[2025,7,"França",36.0,38.0,1.0],[2025,1,"China",20.0,20.0,0.0],[2025,11,"China",16.0,16.0,0.0],[2025,1,"França",16.0,16.0,0.0],[2025,6,"França",14.0,14.0,0.0],[2025,11,"França",8.0,8.0,0.0],[2025,8,"França",8.0,8.0,0.0],[2024,9,"Indonésia",9845746.0,11361947.0,5072760.0],[2024,11,"Indonésia",7794246.0,8698736.0,3830400.0],[2024,4,"Indonésia",5934733.0,6475512.0,3487680.0],[2024,12,"Indonésia",5809789.0,6222510.0,2882880.0],[2024,12,"Tailândia",5780556.0,6242271.0,2704485.0],[2024,10,"Indonésia",5254297.0,5890351.0,2681280.0],[2024,5,"Indonésia",4958339.0,5351726.0,2782080.0],[2024,10,"Tailândia",4930717.0,5297790.0,2448600.0],[2024,7,"Tailândia",4504728.0,4831461.0,2360190.0],[2024,10,"Costa do Marfim",4461776.0,4631045.0,2364320.0],[2024,9,"Tailândia",4295928.0,4593486.0,2082360.0],[2024,11,"Tailândia",4267536.0,4581491.0,2128560.0],[2024,8,"Indonésia",4063149.0,4497783.0,2076480.0],[2024,4,"Tailândia",3791542.0,4325347.0,2154600.0],[2024,1,"Tailândia",3709843.0,3924742.0,2194920.0],[2024,3,"Costa do Marfim",3563476.0,3741487.0,2225159.0],[2024,11,"Costa do Marfim",3553303.0,3678813.0,1949920.0],[2024,6,"Indonésia",3534696.0,3771603.0,1774080.0],[2024,3,"Indonésia",3517825.0,3759961.0,2056320.0],[2024,8,"Tailândia",3418828.0,3691225.0,1712760.0],[2024,6,"Tailândia",3385676.0,3606982.0,1828680.0],[2024,5,"Tailândia",3241653.0,3472991.0,1809360.0],[2024,1,"Costa do Marfim",3139567.0,3308405.0,2053798.0],[2024,7,"Indonésia",3098047.0,3440268.0,1638002.0],[2024,8,"Costa do Marfim",2882736.0,3007823.0,1632960.0],[2024,2,"Indonésia",2847491.0,3087569.0,1713600.0],[2024,4,"Malásia",2820330.0,2998172.0,1610280.0],[2024,3,"Tailândia",2552881.0,2714805.0,1480710.0],[2024,7,"Malásia",2519748.0,2780606.0,1355760.0],[2024,12,"Malásia",2289041.0,2575963.0,1143408.0],[2024,4,"Costa do Marfim",2280409.0,2389388.0,1430099.0],[2024,10,"Malásia",2274574.0,2439794.0,1197000.0],[2024,9,"Malásia",2245988.0,2397230.0,1209600.0],[2024,2,"Tailândia",2218250.0,2371063.0,1312080.0],[2024,11,"Malásia",2132056.0,2255485.0,1103760.0],[2024,2,"Costa do Marfim",1980980.0,2083646.0,1270080.0],[2024,5,"Malásia",1866241.0,2000366.0,1025640.0],[2024,7,"Costa do Marfim",1830825.0,1899977.0,1028160.0],[2024,8,"Malásia",1828901.0,1942537.0,962640.0],[2024,1,"Malásia",1789927.0,1957395.0,1111320.0],[2024,6,"Costa do Marfim",1650921.0,1720138.0,947520.0],[2024,12,"Costa do Marfim",1599240.0,1659062.0,862679.0],[2024,9,"Costa do Marfim",1591941.0,1644750.0,846720.0],[2024,5,"Costa do Marfim",1536115.0,1603749.0,927360.0],[2024,6,"Malásia",1523288.0,1636171.0,768600.0],[2024,1,"Indonésia",1304584.0,1436874.0,826560.0],[2024,3,"Malásia",1242261.0,1313753.0,710640.0],[2024,9,"Vietnã",1064334.0,1268864.0,526680.0],[2024,2,"Malásia",994005.0,1050996.0,619920.0],[2024,11,"Vietnã",838275.0,956582.0,383040.0],[2024,5,"México",773069.0,789666.0,403200.0],[2024,10,"Vietnã",724506.0,818207.0,322560.0],[2024,1,"Colômbia",671025.0,690608.0,423360.0],[2024,4,"Vietnã",655780.0,691858.0,361920.0],[2024,11,"Colômbia",484586.0,494530.0,262080.0],[2024,8,"Guatemala",475442.0,506588.0,228060.0],[2024,9,"Colômbia",470958.0,481078.0,262080.0],[2024,3,"Colômbia",452761.0,464233.0,283500.0],[2024,5,"Vietnã",441764.0,462826.0,240960.0],[2024,3,"Vietnã",428971.0,459046.0,262080.0],[2024,12,"Colômbia",402847.0,411000.0,201600.0],[2024,12,"Vietnã",386310.0,442584.0,180180.0],[2024,1,"Vietnã",362311.0,385651.0,200640.0],[2024,6,"Vietnã",361554.0,384762.0,180480.0],[2024,8,"Vietnã",340095.0,405016.0,180480.0],[2024,7,"Vietnã",311474.0,359202.0,161280.0],[2024,10,"Colômbia",283728.0,289928.0,161280.0],[2024,2,"Vietnã",249101.0,265581.0,141120.0],[2024,8,"Colômbia",246691.0,251915.0,141120.0],[2024,9,"Singapura",240562.0,252947.0,136080.0],[2024,2,"Colômbia",224953.0,232277.0,141120.0],[2024,6,"Colômbia",213800.0,218295.0,120960.0],[2024,7,"Libéria",117715.0,120710.0,52921.0],[2024,8,"Libéria",114270.0,117265.0,52921.0],[2024,4,"Colômbia",100699.0,103094.0,60480.0],[2024,1,"Singapura",68851.0,73498.0,40320.0],[2024,3,"Gana",59295.0,62439.0,40320.0],[2024,11,"Itália",55155.0,57893.0,22680.0],[2024,1,"Gana",54408.0,57534.0,40320.0],[2024,5,"Japão",45680.0,52225.0,15120.0],[2024,5,"Guatemala",44695.0,45135.0,20160.0],[2024,10,"Singapura",41604.0,44309.0,22680.0],[2024,11,"Singapura",41604.0,43682.0,22680.0],[2024,8,"Singapura",39032.0,41125.0,22680.0],[2024,7,"Singapura",39032.0,41110.0,22680.0],[2024,2,"Laos",33480.0,35504.0,20160.0],[2024,1,"Guatemala",32672.0,34579.0,20160.0],[2024,5,"Gana",30652.0,32234.0,20160.0],[2024,4,"Gana",30652.0,32234.0,20160.0],[2024,6,"Japão",26403.0,29846.0,8820.0],[2024,8,"Japão",20584.0,22649.0,6300.0],[2024,4,"Japão",4015.0,4957.0,1260.0],[2024,6,"Brasil",2741.0,2838.0,1000.0],[2024,9,"França",783.0,1613.0,4.0],[2024,8,"França",645.0,1434.0,2.0],[2024,8,"Suécia",280.0,881.0,129.0],[2024,1,"França",101.0,101.0,1.0],[2024,1,"China",84.0,99.0,70.0],[2024,3,"China",48.0,64.0,3.0],[2024,12,"França",33.0,36.0,1.0],[2024,10,"França",16.0,19.0,0.0],[2023,5,"Indonésia",8767366.0,9573306.0,5397830.0],[2023,9,"Indonésia",7575060.0,8033118.0,4919040.0],[2023,1,"Indonésia",7464134.0,8650970.0,4858560.0],[2023,8,"Indonésia",7301878.0,7790390.0,4697280.0],[2023,4,"Indonésia",7154709.0,8466270.0,4515838.0],[2023,5,"Costa do Marfim",5724315.0,6106020.0,3741920.0],[2023,7,"Indonésia",5508056.0,5928164.0,3528000.0],[2023,11,"Indonésia",5018354.0,5438471.0,3245760.0],[2023,1,"Tailândia",4886977.0,6130470.0,3246412.0],[2023,4,"Costa do Marfim",4666153.0,4945780.0,2959039.0],[2023,2,"Costa do Marfim",4518949.0,4900775.0,3010560.0],[2023,10,"Indonésia",4517549.0,4907401.0,2983680.0],[2023,7,"Costa do Marfim",4032908.0,4315903.0,2735040.0],[2023,2,"Tailândia",3957816.0,4834893.0,2572080.0],[2023,8,"Costa do Marfim",3750943.0,4024108.0,2565920.0],[2023,8,"Tailândia",3719493.0,3935116.0,2362080.0],[2023,3,"Tailândia",3569585.0,4385039.0,2365440.0],[2023,12,"Indonésia",3370661.0,3685153.0,2177280.0],[2023,7,"Tailândia",3153058.0,3363028.0,2010120.0],[2023,10,"Tailândia",2999123.0,3191650.0,1927800.0],[2023,6,"Costa do Marfim",2994292.0,3189840.0,2000320.0],[2023,9,"Tailândia",2992081.0,3156148.0,1920240.0],[2023,12,"Costa do Marfim",2927221.0,3107595.0,1975680.0],[2023,10,"Costa do Marfim",2771804.0,2942915.0,1951598.0],[2023,1,"Costa do Marfim",2644726.0,2844092.0,1589280.0],[2023,11,"Tailândia",2531477.0,2680866.0,1637160.0],[2023,5,"Tailândia",2500519.0,3044491.0,1612800.0],[2023,4,"Tailândia",2411302.0,2857209.0,1495200.0],[2023,3,"Indonésia",2391042.0,3072423.0,1592640.0],[2023,2,"Indonésia",2310643.0,2782309.0,1491840.0],[2023,2,"Malásia",2061513.0,2432967.0,1459080.0],[2023,6,"Indonésia",2026830.0,2254903.0,1310399.0],[2023,3,"Costa do Marfim",1901428.0,2001102.0,1168159.0],[2023,10,"Malásia",1885019.0,2077392.0,1267560.0],[2023,9,"Costa do Marfim",1840649.0,1968806.0,1263360.0],[2023,8,"Malásia",1607307.0,1708941.0,1088640.0],[2023,12,"Malásia",1561674.0,1669923.0,1000440.0],[2023,1,"Malásia",1460723.0,1805126.0,1013040.0],[2023,1,"Colômbia",1455763.0,1536763.0,967680.0],[2023,11,"Costa do Marfim",1427157.0,1510235.0,976640.0],[2023,6,"Tailândia",1425429.0,1639545.0,957600.0],[2023,7,"Malásia",1316895.0,1403437.0,879480.0],[2023,9,"Malásia",1283923.0,1379229.0,871920.0],[2023,3,"Malásia",1176281.0,1336048.0,786240.0],[2023,6,"Malásia",1022716.0,1121910.0,687960.0],[2023,4,"Malásia",943586.0,1037328.0,617400.0],[2023,12,"Colômbia",913399.0,940552.0,584640.0],[2023,5,"Malásia",911924.0,1057479.0,594720.0],[2023,11,"Malásia",894575.0,964943.0,598500.0],[2023,8,"Colômbia",890870.0,915273.0,604800.0],[2023,12,"Tailândia",798275.0,844756.0,519120.0],[2023,6,"Colômbia",793780.0,836713.0,524160.0],[2023,7,"Colômbia",670744.0,706043.0,443520.0],[2023,2,"Vietnã",558072.0,578511.0,302400.0],[2023,3,"Vietnã",551877.0,574182.0,302400.0],[2023,4,"Singapura",540661.0,590900.0,364560.0],[2023,5,"Singapura",491913.0,531227.0,340480.0],[2023,2,"Colômbia",468937.0,502916.0,322560.0],[2023,5,"Vietnã",452115.0,466741.0,241920.0],[2023,8,"Vietnã",449644.0,479142.0,259560.0],[2023,9,"Vietnã",440778.0,470586.0,262080.0],[2023,7,"Vietnã",409293.0,433584.0,241920.0],[2023,11,"Vietnã",389201.0,408454.0,241920.0],[2023,6,"Vietnã",356888.0,371036.0,199080.0],[2023,10,"Vietnã",284734.0,303201.0,161280.0],[2023,4,"Vietnã",259995.0,268423.0,143640.0],[2023,1,"Vietnã",248278.0,266404.0,141120.0],[2023,2,"Singapura",239639.0,289681.0,161280.0],[2023,3,"Colômbia",157283.0,170393.0,100800.0],[2023,8,"Singapura",151817.0,164073.0,100800.0],[2023,12,"Guatemala",150156.0,153394.0,94500.0],[2023,10,"Colômbia",143136.0,146029.0,100800.0],[2023,6,"Singapura",119333.0,127657.0,85120.0],[2023,7,"Gana",96339.0,101800.0,60480.0],[2023,5,"Gana",83413.0,89442.0,60480.0],[2023,12,"Vietnã",72839.0,75808.0,40320.0],[2023,1,"Gana",66941.0,71148.0,42560.0],[2023,5,"Colômbia",62617.0,64358.0,40320.0],[2023,1,"Libéria",61814.0,65448.0,40320.0],[2023,3,"Libéria",61133.0,64765.0,40320.0],[2023,4,"Camarões",59946.0,67146.0,60480.0],[2023,4,"Gana",57415.0,61438.0,40320.0],[2023,2,"Gana",54837.0,59947.0,40320.0],[2023,12,"Japão",33284.0,45820.0,10080.0],[2023,9,"Colômbia",29834.0,30787.0,20160.0],[2023,6,"Gana",27804.0,29814.0,20160.0],[2023,8,"Gana",27693.0,29702.0,20160.0],[2023,2,"Países Baixos (Holanda)",25684.0,28000.0,25000.0],[2023,1,"Países Baixos (Holanda)",24900.0,28307.0,25570.0],[2023,4,"Guatemala",21396.0,22577.0,10080.0],[2023,6,"Japão",21332.0,24214.0,6300.0],[2023,8,"Japão",8264.0,10044.0,2520.0],[2023,7,"Suíça",8120.0,9715.0,226.0],[2023,8,"Guatemala",7100.0,9094.0,3500.0],[2023,12,"México",5881.0,12474.0,7560.0],[2023,4,"Japão",4625.0,5406.0,1260.0],[2023,7,"Guatemala",4128.0,5305.0,1750.0],[2023,5,"Guatemala",3986.0,19960.0,2520.0],[2023,9,"França",828.0,1368.0,6.0],[2023,1,"Alemanha",609.0,1318.0,6.0],[2023,7,"França",583.0,624.0,2.0],[2023,8,"França",411.0,712.0,5.0],[2023,11,"França",196.0,197.0,5.0],[2023,10,"França",47.0,52.0,1.0],[2023,2,"França",12.0,17.0,1.0],[2022,6,"Indonésia",15721927.0,18270823.0,7699720.0],[2022,5,"Indonésia",14533874.0,17425828.0,7308000.0],[2022,8,"Indonésia",12537522.0,15077196.0,6579720.0],[2022,3,"Indonésia",12220721.0,13408795.0,6350400.0],[2022,1,"Indonésia",11427563.0,13172839.0,6005300.0],[2022,3,"Tailândia",10657733.0,12830066.0,5494860.0],[2022,4,"Indonésia",10600891.0,12484857.0,5449920.0],[2022,5,"Tailândia",10150519.0,11864651.0,5057720.0],[2022,4,"Tailândia",9615260.0,11462210.0,4879060.0],[2022,11,"Indonésia",9337234.0,10493812.0,5629763.0],[2022,7,"Indonésia",9262070.0,11335395.0,4674880.0],[2022,10,"Tailândia",9041078.0,11284834.0,5133240.0],[2022,2,"Indonésia",9034465.0,10005247.0,4707360.0],[2022,9,"Indonésia",8810566.0,10714247.0,4717440.0],[2022,2,"Tailândia",8395817.0,11092606.0,5068980.0],[2022,8,"Tailândia",8265687.0,9903036.0,4284000.0],[2022,9,"Tailândia",8131425.0,9871589.0,4399920.0],[2022,9,"Costa do Marfim",7786507.0,8304070.0,4141760.0],[2022,6,"Tailândia",7662590.0,8879211.0,3823680.0],[2022,10,"Indonésia",7656290.0,8965393.0,4213440.0],[2022,12,"Tailândia",7486853.0,9253422.0,4893000.0],[2022,11,"Tailândia",6265646.0,7673096.0,3545640.0],[2022,8,"Costa do Marfim",6235607.0,6597499.0,3391360.0],[2022,12,"Indonésia",6012843.0,7377672.0,3850560.0],[2022,10,"Costa do Marfim",5865085.0,6239402.0,3306240.0],[2022,1,"Tailândia",5535574.0,6317041.0,2859780.0],[2022,4,"Costa do Marfim",4650170.0,4919738.0,2459520.0],[2022,11,"Costa do Marfim",4303042.0,4617437.0,2441085.0],[2022,7,"Tailândia",4044995.0,4808603.0,2046240.0],[2022,10,"Malásia",3883309.0,4858819.0,2268000.0],[2022,11,"Malásia",3706309.0,4537160.0,2366280.0],[2022,3,"Malásia",3258444.0,3958292.0,1703310.0],[2022,1,"Costa do Marfim",3081742.0,3279050.0,1673245.0],[2022,7,"Malásia",2539278.0,2972934.0,1328040.0],[2022,5,"Costa do Marfim",2432032.0,2553708.0,1270080.0],[2022,4,"Malásia",2424810.0,2964751.0,1252440.0],[2022,6,"Malásia",2172676.0,2549896.0,1156680.0],[2022,9,"Malásia",2068683.0,2544074.0,1171800.0],[2022,2,"Costa do Marfim",2027833.0,2152867.0,1108800.0],[2022,1,"Malásia",1933487.0,2373916.0,1045800.0],[2022,6,"Costa do Marfim",1805107.0,1926203.0,947520.0],[2022,5,"Malásia",1529296.0,1809596.0,766080.0],[2022,10,"Colômbia",1479537.0,1570550.0,846720.0],[2022,8,"Malásia",1420054.0,1569302.0,577080.0],[2022,7,"Costa do Marfim",1419056.0,1516195.0,745920.0],[2022,2,"Colômbia",1255144.0,1284543.0,705600.0],[2022,3,"Costa do Marfim",1196440.0,1265188.0,645120.0],[2022,2,"Malásia",1195308.0,1471733.0,619920.0],[2022,12,"Malásia",1144071.0,1394967.0,771120.0],[2022,11,"Vietnã",909697.0,1050944.0,463680.0],[2022,12,"Costa do Marfim",885962.0,942072.0,545440.0],[2022,5,"Singapura",754617.0,819429.0,362880.0],[2022,4,"Guatemala",743991.0,756035.0,322560.0],[2022,3,"Vietnã",679864.0,826382.0,322560.0],[2022,8,"Vietnã",679609.0,791515.0,322560.0],[2022,11,"Colômbia",675798.0,702788.0,403200.0],[2022,9,"Vietnã",606510.0,747059.0,302400.0],[2022,3,"Colômbia",578129.0,592768.0,322560.0],[2022,4,"Vietnã",524445.0,628113.0,241920.0],[2022,9,"Singapura",447418.0,553256.0,241920.0],[2022,5,"Vietnã",433610.0,521446.0,201600.0],[2022,5,"África do Sul",433503.0,450417.0,201600.0],[2022,12,"Colômbia",395700.0,411503.0,241920.0],[2022,1,"Colômbia",394844.0,403391.0,221760.0],[2022,1,"Vietnã",363799.0,450907.0,182780.0],[2022,8,"Singapura",348283.0,428155.0,181440.0],[2022,6,"Guatemala",319448.0,331145.0,141120.0],[2022,2,"Vietnã",316895.0,391653.0,161280.0],[2022,7,"Colômbia",295822.0,310642.0,161280.0],[2022,8,"África do Sul",275610.0,288641.0,127680.0],[2022,7,"Vietnã",275433.0,316461.0,131040.0],[2022,6,"Camarões",261282.0,264658.0,100799.0],[2022,6,"Colômbia",227403.0,233328.0,120960.0],[2022,7,"Singapura",227162.0,270341.0,120960.0],[2022,12,"Vietnã",217263.0,245864.0,120960.0],[2022,10,"Singapura",197092.0,253910.0,120960.0],[2022,6,"Vietnã",192587.0,223826.0,90720.0],[2022,12,"Singapura",189039.0,242337.0,120960.0],[2022,1,"Brasil",165338.0,179529.0,70350.0],[2022,5,"Guatemala",151978.0,154475.0,60480.0],[2022,3,"Guatemala",136318.0,138484.0,60480.0],[2022,10,"Reino Unido",129442.0,141184.0,80640.0],[2022,9,"Gana",118954.0,124386.0,60480.0],[2022,8,"Gana",116360.0,124865.0,60480.0],[2022,9,"Colômbia",103819.0,109353.0,60480.0],[2022,6,"Itália",93095.0,107260.0,45360.0],[2022,10,"Vietnã",82894.0,97987.0,40320.0],[2022,6,"Gana",82566.0,87454.0,40320.0],[2022,10,"Gana",81158.0,86446.0,40320.0],[2022,1,"Singapura",76689.0,102859.0,42560.0],[2022,7,"Países Baixos (Holanda)",61099.0,68434.0,20160.0],[2022,9,"África do Sul",44997.0,47195.0,21280.0],[2022,11,"Guatemala",42243.0,43837.0,20160.0],[2022,12,"Japão",38689.0,47729.0,11340.0],[2022,3,"Gana",37773.0,39203.0,20160.0],[2022,1,"Gana",37439.0,39193.0,20160.0],[2022,4,"Gana",37382.0,39913.0,20160.0],[2022,8,"Colômbia",35496.0,37320.0,20160.0],[2022,1,"Japão",30612.0,42715.0,7560.0],[2022,12,"Gana",28824.0,31438.0,20160.0],[2022,1,"Guatemala",25523.0,26494.0,20160.0],[2022,7,"Japão",21740.0,30268.0,6300.0],[2022,8,"Japão",17438.0,23441.0,5040.0],[2022,10,"Japão",12031.0,17968.0,3780.0],[2022,2,"Itália",5515.0,5744.0,7.0],[2022,1,"França",259.0,260.0,3.0],[2022,9,"China",123.0,1043.0,5.0],[2022,10,"China",43.0,43.0,2.0],[2022,11,"China",29.0,29.0,1.0],[2022,4,"França",24.0,44.0,1.0],[2022,3,"França",21.0,29.0,1.0],[2021,3,"Indonésia",15828983.0,16720629.0,9518040.0],[2021,7,"Indonésia",12628878.0,13844467.0,6983760.0],[2021,4,"Indonésia",11502138.0,12335038.0,6605480.0],[2021,11,"Indonésia",11288842.0,12645275.0,6201720.0],[2021,6,"Indonésia",11261522.0,12648564.0,6184920.0],[2021,12,"Tailândia",10552135.0,13464071.0,6199200.0],[2021,9,"Tailândia",10146908.0,12707090.0,5242860.0],[2021,11,"Tailândia",8957910.0,10625525.0,4873260.0],[2021,5,"Indonésia",8245735.0,8742118.0,4538240.0],[2021,3,"Tailândia",8175020.0,8887792.0,4540200.0],[2021,4,"Tailândia",7957864.0,8642455.0,4455360.0],[2021,1,"Indonésia",7632838.0,8004937.0,4869200.0],[2021,12,"Indonésia",7629280.0,8880002.0,4205040.0],[2021,10,"Tailândia",7176430.0,8388811.0,3852240.0],[2021,10,"Indonésia",6562817.0,7505026.0,3624600.0],[2021,2,"Indonésia",5808750.0,6192246.0,3633840.0],[2021,5,"Tailândia",5637350.0,5980116.0,3039120.0],[2021,6,"Tailândia",5425916.0,6042856.0,2971080.0],[2021,8,"Indonésia",4972134.0,5402686.0,2734200.0],[2021,5,"Costa do Marfim",4962945.0,5096500.0,2842560.0],[2021,7,"Tailândia",4894389.0,5217670.0,2547720.0],[2021,8,"Tailândia",4612383.0,6018327.0,2475480.0],[2021,9,"Indonésia",4428499.0,4868773.0,2475480.0],[2021,7,"Costa do Marfim",4416198.0,4569555.0,2479680.0],[2021,1,"Tailândia",3859479.0,4164805.0,2295720.0],[2021,10,"Costa do Marfim",3765061.0,3891658.0,2136960.0],[2021,2,"Tailândia",3597379.0,3820503.0,2036160.0],[2021,4,"Malásia",2913156.0,3301623.0,1673280.0],[2021,2,"Costa do Marfim",2567437.0,2636616.0,1572480.0],[2021,4,"Costa do Marfim",2546591.0,2613126.0,1552320.0],[2021,3,"Malásia",2461049.0,2726566.0,1428840.0],[2021,9,"Costa do Marfim",2408476.0,2502826.0,1411200.0],[2021,2,"Malásia",2114429.0,2416434.0,1272600.0],[2021,12,"Malásia",1977126.0,2390674.0,1060920.0],[2021,9,"Malásia",1938838.0,2351692.0,1116360.0],[2021,6,"Costa do Marfim",1674486.0,1724430.0,927360.0],[2021,11,"Malásia",1648432.0,1994335.0,902160.0],[2021,8,"Malásia",1617165.0,1907647.0,882000.0],[2021,11,"Costa do Marfim",1531710.0,1621761.0,887040.0],[2021,8,"Costa do Marfim",1496306.0,1572372.0,846720.0],[2021,12,"Costa do Marfim",1457728.0,1564029.0,826560.0],[2021,7,"Malásia",1400548.0,1545401.0,796320.0],[2021,6,"Malásia",1370272.0,1537044.0,756000.0],[2021,1,"Malásia",1302540.0,1358441.0,798840.0],[2021,10,"Malásia",1302461.0,1625915.0,720720.0],[2021,5,"Malásia",1231139.0,1366053.0,690480.0],[2021,7,"Colômbia",1215796.0,1240549.0,705600.0],[2021,11,"Colômbia",1213478.0,1239651.0,705600.0],[2021,9,"Colômbia",1050410.0,1071870.0,624960.0],[2021,9,"Vietnã",1039155.0,1230107.0,483840.0],[2021,1,"Colômbia",979788.0,997331.0,685440.0],[2021,3,"Costa do Marfim",938377.0,965091.0,564480.0],[2021,8,"Vietnã",885972.0,1035566.0,403200.0],[2021,10,"Colômbia",800203.0,816024.0,463680.0],[2021,2,"Colômbia",707135.0,719993.0,443520.0],[2021,5,"Colômbia",677574.0,689119.0,383040.0],[2021,4,"Vietnã",660328.0,733300.0,322560.0],[2021,6,"Vietnã",657391.0,746083.0,282240.0],[2021,12,"Itália",644191.0,669253.0,324333.0],[2021,12,"Colômbia",577553.0,591406.0,342720.0],[2021,10,"Vietnã",561979.0,691137.0,282240.0],[2021,8,"Colômbia",547942.0,558991.0,322560.0],[2021,5,"Vietnã",533051.0,598635.0,241920.0],[2021,11,"Vietnã",519845.0,647210.0,262080.0],[2021,12,"Vietnã",487107.0,600681.0,241920.0],[2021,10,"Itália",456251.0,474565.0,241920.0],[2021,1,"Costa do Marfim",425545.0,436676.0,262080.0],[2021,7,"Vietnã",411032.0,466778.0,181440.0],[2021,10,"Guatemala",400720.0,417688.0,201600.0],[2021,1,"Vietnã",386852.0,415374.0,221760.0],[2021,9,"Camarões",339585.0,372689.0,181440.0],[2021,3,"Guatemala",335429.0,342679.0,201600.0],[2021,2,"Vietnã",327530.0,355725.0,161280.0],[2021,1,"Guatemala",325763.0,334353.0,201600.0],[2021,8,"Camarões",299665.0,349308.0,161280.0],[2021,3,"Camarões",277730.0,286932.0,161280.0],[2021,6,"Camarões",252949.0,259204.0,141120.0],[2021,11,"Alemanha",243738.0,261479.0,100800.0],[2021,7,"Camarões",235606.0,242221.0,120960.0],[2021,2,"Estados Unidos",203607.0,208408.0,132299.0],[2021,9,"Itália",202107.0,209965.0,106400.0],[2021,2,"Camarões",201884.0,208971.0,120960.0],[2021,3,"Colômbia",194633.0,199217.0,120960.0],[2021,5,"Guatemala",191548.0,195454.0,105840.0],[2021,3,"México",141792.0,142080.0,80640.0],[2021,4,"México",141750.0,142038.0,80640.0],[2021,11,"Guatemala",120155.0,125293.0,60480.0],[2021,9,"Singapura",115312.0,142409.0,68040.0],[2021,3,"Estados Unidos",91847.0,93906.0,64902.0],[2021,12,"Países Baixos (Holanda)",91780.0,97911.0,40320.0],[2021,3,"Vietnã",87336.0,98475.0,40320.0],[2021,11,"Gana",76250.0,80213.0,40320.0],[2021,8,"Singapura",74575.0,80866.0,42560.0],[2021,12,"Singapura",59351.0,75532.0,32340.0],[2021,8,"Japão",48700.0,60104.0,11340.0],[2021,11,"Japão",39531.0,53381.0,8820.0],[2021,12,"Gana",37432.0,39186.0,20160.0],[2021,6,"Colômbia",36123.0,36730.0,20160.0],[2021,6,"Itália",33365.0,34885.0,8820.0],[2021,1,"Gana",33241.0,33991.0,20160.0],[2021,6,"México",32974.0,33514.0,20160.0],[2021,5,"Gana",32921.0,33936.0,20160.0],[2021,3,"Japão",32452.0,36972.0,7560.0],[2021,1,"México",24703.0,25964.0,20160.0],[2021,1,"Japão",17018.0,20074.0,3780.0],[2021,5,"Japão",10775.0,12261.0,2520.0],[2021,4,"Guatemala",3714.0,9831.0,1015.0],[2021,11,"França",63.0,81.0,4.0],[2021,12,"França",14.0,14.0,1.0],[2021,2,"França",12.0,12.0,1.0],[2021,9,"França",9.0,16.0,1.0],[2021,10,"França",7.0,7.0,1.0]],"exp":[[2026,7,"Estados Unidos",2632593.0,null,829080.0],[2026,6,"México",2423281.0,null,926100.0],[2026,6,"Estados Unidos",2343826.0,null,758520.0],[2026,5,"Romênia",2296869.0,null,877800.0],[2026,9,"México",2129873.0,null,771778.0],[2026,6,"Romênia",2127955.0,null,785400.0],[2026,9,"Romênia",1866869.0,null,646800.0],[2026,7,"México",1659753.0,null,617400.0],[2026,4,"México",1465660.0,null,617400.0],[2026,10,"Estados Unidos",1290190.0,null,405720.0],[2026,7,"Romênia",1171252.0,null,438900.0],[2026,2,"México",1042803.0,null,463050.0],[2026,2,"Romênia",899304.0,null,369600.0],[2026,10,"México",864797.0,null,308700.0],[2026,3,"Romênia",795684.0,null,323400.0],[2026,10,"Argentina",579399.0,null,218625.0],[2026,8,"Argentina",526287.0,null,196311.0],[2026,9,"Argentina",516743.0,null,197393.0],[2026,10,"Romênia",473850.0,null,161700.0],[2026,8,"México",415499.0,null,154350.0],[2026,4,"Romênia",397842.0,null,161700.0],[2026,7,"Argentina",390509.0,null,154350.0],[2026,5,"México",384424.0,null,154350.0],[2026,3,"México",371834.0,null,154350.0],[2026,3,"Argentina",171586.0,null,64900.0],[2026,4,"Argentina",148806.0,null,66150.0],[2026,9,"Estados Unidos",116600.0,null,35280.0],[2026,6,"Argentina",55440.0,null,25200.0],[2026,10,"Bolívia",4771.0,null,1015.0],[2026,2,"Argentina",2770.0,null,420.0],[2026,1,"Argentina",2667.0,null,1050.0],[2026,9,"Portugal",1535.0,null,480.0],[2026,1,"México",66.0,null,15.0],[2026,1,"Paraguai",27.0,null,2.0],[2026,4,"Paraguai",14.0,null,1.0],[2026,9,"Malásia",1.0,null,15.0],[2025,1,"Chile",1947456.0,null,141120.0],[2025,6,"México",1474188.0,null,617400.0],[2025,11,"México",1118847.0,null,463050.0],[2025,12,"Romênia",1111572.0,null,438900.0],[2025,2,"Romênia",1107771.0,null,485100.0],[2025,7,"Romênia",991410.0,null,485100.0],[2025,11,"Romênia",894746.0,null,485100.0],[2025,2,"México",804222.0,null,323400.0],[2025,10,"Romênia",796121.0,null,323400.0],[2025,9,"Romênia",770896.0,null,323400.0],[2025,10,"México",733485.0,null,308700.0],[2025,3,"Romênia",577043.0,null,254100.0],[2025,5,"México",396256.0,null,154360.0],[2025,1,"México",385294.0,null,161700.0],[2025,1,"Romênia",370281.0,null,161700.0],[2025,12,"México",369389.0,null,154350.0],[2025,1,"Argentina",363416.0,null,145950.0],[2025,7,"México",358284.0,null,154370.0],[2025,8,"México",357481.0,null,154350.0],[2025,9,"México",350536.0,null,154350.0],[2025,6,"Romênia",330470.0,null,161700.0],[2025,2,"Argentina",282366.0,null,113400.0],[2025,3,"Colômbia",169344.0,null,60480.0],[2025,6,"Chile",9135.0,null,2030.0],[2025,2,"Portugal",4754.0,null,1220.0],[2025,3,"Chile",4725.0,null,1050.0],[2025,7,"Bolívia",4263.0,null,1015.0],[2025,9,"Bolívia",4263.0,null,1015.0],[2025,4,"Argentina",2489.0,null,455.0],[2025,6,"Argentina",595.0,null,18.0],[2025,8,"Singapura",116.0,null,14.0],[2025,10,"Estados Unidos",75.0,null,8.0],[2025,9,"Paraguai",57.0,null,14.0],[2025,2,"Paraguai",45.0,null,3.0],[2025,6,"Paraguai",25.0,null,2.0],[2025,3,"Paraguai",6.0,null,0.0],[2024,12,"México",2209188.0,null,960750.0],[2024,4,"México",1983644.0,null,1010100.0],[2024,10,"México",1821925.0,null,838365.0],[2024,11,"México",1555889.0,null,708600.0],[2024,8,"Turquia",1231717.0,null,592800.0],[2024,7,"Argentina",1231393.0,null,519575.0],[2024,11,"Argentina",1217248.0,null,511702.0],[2024,11,"Romênia",1018938.0,null,463050.0],[2024,9,"Argentina",939804.0,null,420950.0],[2024,9,"Turquia",714636.0,null,342000.0],[2024,3,"México",611268.0,null,319200.0],[2024,8,"Argentina",579185.0,null,251825.0],[2024,1,"Argentina",498205.0,null,226800.0],[2024,5,"Argentina",473227.0,null,209950.0],[2024,12,"Argentina",396428.0,null,146825.0],[2024,8,"México",354130.0,null,159600.0],[2024,10,"Romênia",339646.0,null,154350.0],[2024,4,"Argentina",327810.0,null,147000.0],[2024,3,"Argentina",271320.0,null,126000.0],[2024,11,"Estados Unidos",258723.0,null,100800.0],[2024,7,"Turquia",252551.0,null,114000.0],[2024,6,"México",232967.0,null,114001.0],[2024,2,"México",229825.0,null,100800.0],[2024,5,"Turquia",209030.0,null,114000.0],[2024,2,"Argentina",199049.0,null,93450.0],[2024,10,"Argentina",186291.0,null,83828.0],[2024,8,"Chile",164504.0,null,80640.0],[2024,6,"Argentina",147167.0,null,63001.0],[2024,6,"Rússia",140049.0,null,56700.0],[2024,7,"México",101180.0,null,45600.0],[2024,5,"Peru",65664.0,null,43200.0],[2024,1,"Romênia",44730.0,null,21000.0],[2024,5,"Portugal",9874.0,null,2026.0],[2024,7,"Chile",8240.0,null,3780.0],[2024,12,"Bolívia",4263.0,null,1015.0],[2024,9,"Portugal",4095.0,null,972.0],[2024,5,"Bolívia",3857.0,null,1015.0],[2024,12,"Portugal",2334.0,null,616.0],[2024,11,"Chile",2048.0,null,525.0],[2024,5,"México",1135.0,null,55.0],[2024,4,"Estados Unidos",970.0,null,509.0],[2024,8,"Noruega",270.0,null,3.0],[2024,8,"Singapura",253.0,null,1.0],[2024,3,"França",163.0,null,5.0],[2024,12,"França",129.0,null,3.0],[2024,3,"Paraguai",49.0,null,3.0],[2024,9,"Paraguai",35.0,null,2.0],[2024,7,"Paraguai",7.0,null,0.0],[2023,9,"Argentina",1530524.0,null,566826.0],[2023,7,"Argentina",1077326.0,null,399000.0],[2023,12,"Argentina",931963.0,null,387274.0],[2023,1,"Argentina",867696.0,null,300022.0],[2023,10,"Argentina",793328.0,null,293825.0],[2023,6,"Argentina",778617.0,null,333900.0],[2023,11,"Argentina",702602.0,null,260223.0],[2023,2,"Argentina",692561.0,null,277024.0],[2023,3,"Argentina",679403.0,null,252000.0],[2023,8,"Argentina",655038.0,null,242551.0],[2023,5,"Argentina",588630.0,null,252000.0],[2023,4,"Argentina",472500.0,null,189000.0],[2023,6,"Costa Rica",283248.0,null,100800.0],[2023,11,"México",257040.0,null,100800.0],[2023,11,"Portugal",2474.0,null,2.0],[2023,5,"Peru",850.0,null,500.0],[2023,7,"México",448.0,null,22.0],[2023,8,"México",98.0,null,4.0],[2023,4,"México",55.0,null,3.0],[2023,10,"França",49.0,null,1.0],[2023,7,"Paraguai",26.0,null,2.0],[2023,3,"Paraguai",23.0,null,1.0],[2023,5,"Paraguai",12.0,null,1.0],[2023,11,"Paraguai",12.0,null,1.0],[2023,10,"Paraguai",11.0,null,1.0],[2023,8,"Paraguai",7.0,null,0.0],[2022,7,"Argentina",761045.0,null,236882.0],[2022,12,"Argentina",410461.0,null,112457.0],[2022,5,"México",379371.0,null,174722.0],[2022,9,"México",284260.0,null,86102.0],[2022,4,"Romênia",109824.0,null,50610.0],[2022,2,"Portugal",6851.0,null,1180.0],[2022,7,"Bolívia",4263.0,null,1015.0],[2022,12,"México",2762.0,null,525.0],[2022,6,"Argentina",692.0,null,116.0],[2022,3,"México",152.0,null,6.0],[2022,4,"Argentina",121.0,null,1.0],[2022,7,"Paraguai",29.0,null,1.0],[2022,10,"Paraguai",26.0,null,2.0],[2022,6,"Paraguai",24.0,null,2.0],[2022,2,"Paraguai",20.0,null,2.0],[2022,12,"Paraguai",16.0,null,1.0],[2022,4,"Paraguai",14.0,null,1.0],[2022,11,"Colômbia",11.0,null,0.0],[2022,3,"Paraguai",8.0,null,0.0],[2022,8,"México",4.0,null,0.0],[2021,1,"Argentina",830735.0,null,422250.0],[2021,7,"Costa Rica",698550.0,null,302400.0],[2021,10,"México",368555.0,null,172095.0],[2021,6,"Costa Rica",232850.0,null,100800.0],[2021,11,"Equador",194344.0,null,80640.0],[2021,8,"Estados Unidos",156528.0,null,80653.0],[2021,2,"Argentina",122082.0,null,64800.0],[2021,6,"Itália",53506.0,null,26100.0],[2021,10,"Equador",53021.0,null,20160.0],[2021,3,"México",44243.0,null,21001.0],[2021,10,"Bolívia",2905.0,null,525.0],[2021,8,"Chile",2469.0,null,595.0],[2021,11,"Noruega",1773.0,null,280.0],[2021,8,"México",347.0,null,2.0],[2021,6,"México",141.0,null,1.0],[2021,9,"México",115.0,null,1.0],[2021,6,"Paraguai",73.0,null,5.0],[2021,2,"Estados Unidos",64.0,null,1.0],[2021,10,"Guiana",25.0,null,30.0],[2021,5,"Paraguai",24.0,null,2.0],[2021,7,"México",23.0,null,0.0],[2021,11,"Paraguai",19.0,null,2.0],[2021,7,"Estados Unidos",6.0,null,1.0]]};
+const GERADO = "23/11/2026 11:14";
+
+const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const MESES_L = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const FLUXO = {
+  imp: { nome: 'Importação', verbo: 'importou', pais: 'origem', paises: 'origens', maior: 'Maior origem', cor: '#1d4e89', rgb: '29,78,137',
+         paleta: ['#1d4e89', '#3a78c2', '#6fa3dc', '#2a9d8f', '#9ec3ea'] },
+  exp: { nome: 'Exportação', verbo: 'exportou', pais: 'destino', paises: 'destinos', maior: 'Maior destino', cor: '#c0561f', rgb: '192,86,31',
+         paleta: ['#c0561f', '#e07b39', '#f0a868', '#8c6d4f', '#f6c99c'] },
+};
+const CINZA = '#c4cbd4';
+const nf = (v, d = 0) => (v == null || !isFinite(v)) ? '–' : v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (v) => (v == null || !isFinite(v)) ? '–' : (v > 0 ? '+' : '') + nf(v, 1) + '%';
+const usd = (v, d = 2) => (v == null || !isFinite(v)) ? '–' : 'US$ ' + nf(v, d);
+const el = (id) => document.getElementById(id);
+const mk = (tag, txt, cls) => { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+const varp = (a, b) => (a != null && b) ? (a / b - 1) * 100 : null;
+
+const DADOS = {};
+for (const k of ['imp', 'exp']) DADOS[k] = RAW[k].map(r => ({ ano: r[0], mes: r[1], pais: r[2], fob: r[3], cif: r[4] || 0, kg: r[5] }));
+const ANOS = [...new Set([...DADOS.imp, ...DADOS.exp].map(r => r.ano))].sort((a, b) => a - b);
+const ANO_FIM = ANOS[ANOS.length - 1];
+const MES_FIM = Math.min(...['imp', 'exp'].map(k => Math.max(...DADOS[k].filter(r => r.ano === ANO_FIM).map(r => r.mes))));
+const ultimoMes = (ano) => ano === ANO_FIM ? MES_FIM : 12;
+
+const state = { fluxo: 'imp', de: ANOS[0], ate: ANO_FIM, mes: 12, pais: '' };
+const F = () => FLUXO[state.fluxo];
+const rows = () => DADOS[state.fluxo];
+
+// preço só com pelo menos 1 t, porque lotes de poucos quilos distorcem a média
+function soma(rs) {
+  let kg = 0, fob = 0, cif = 0;
+  for (const r of rs) { kg += r.kg; fob += r.fob; cif += r.cif; }
+  return { kg, t: kg / 1000, fob, cif, preco: kg >= 1000 ? fob / kg : null, precoCif: kg >= 1000 && cif ? cif / kg : null };
+}
+const doPais = (r) => !state.pais || r.pais === state.pais;
+const janela = () => ({ ano: state.ate, mes: Math.min(state.mes, ultimoMes(state.ate)) });
+const perTxt = (ano, mes) => (mes === 12 ? '' : 'jan–' + MESES[mes - 1] + ' ') + ano;
+const anosSel = () => ANOS.filter(a => a >= state.de && a <= state.ate);
+const parcial = (ano) => Math.min(state.mes, ultimoMes(ano)) < state.mes;
+const mesesDoAno = (ano) => Math.min(state.mes, ultimoMes(ano));
+
+function porPais(ano, mes, todos = false) {
+  const m = new Map();
+  for (const r of rows()) {
+    if (r.ano !== ano || r.mes > mes || (!todos && !doPais(r))) continue;
+    const o = m.get(r.pais) || { pais: r.pais, kg: 0, fob: 0, cif: 0 };
+    o.kg += r.kg; o.fob += r.fob; o.cif += r.cif; m.set(r.pais, o);
+  }
+  return m;
+}
+
+// ---------------- filtros e abas
+function fillSelect(sel, opts, val) { sel.replaceChildren(...opts.map(([v, t]) => new Option(t, v))); sel.value = String(val); }
+function fillPaises() {
+  const tot = new Map();
+  for (const r of rows()) tot.set(r.pais, (tot.get(r.pais) || 0) + r.kg);
+  const paises = [...tot].sort((a, b) => b[1] - a[1]).map(d => d[0]);
+  if (state.pais && !tot.has(state.pais)) state.pais = '';
+  fillSelect(el('f-pais'), [['', 'Todos os países'], ...paises.map(p => [p, p])], state.pais);
+  el('f-pais-lbl').textContent = 'País de ' + F().pais;
+}
+function setupFilters() {
+  fillSelect(el('f-de'), ANOS.map(a => [a, a]), state.de);
+  fillSelect(el('f-ate'), ANOS.map(a => [a, a]), state.ate);
+  fillSelect(el('f-mes'), MESES_L.map((m, i) => [i + 1, i === 11 ? 'Ano inteiro' : 'Jan até ' + m.toLowerCase()]), state.mes);
+  fillPaises();
+}
+el('f-de').onchange = () => { state.de = +el('f-de').value; if (state.de > state.ate) state.ate = state.de; setupFilters(); render(); };
+el('f-ate').onchange = () => { state.ate = +el('f-ate').value; if (state.ate < state.de) state.de = state.ate; setupFilters(); render(); };
+el('f-mes').onchange = () => { state.mes = +el('f-mes').value; render(); };
+el('f-pais').onchange = () => { state.pais = el('f-pais').value; render(); };
+el('f-reset').onclick = () => { Object.assign(state, { de: ANOS[0], ate: ANO_FIM, mes: 12, pais: '' }); setupFilters(); render(); };
+el('tab-pequenos').onchange = () => renderTabPaises();
+for (const b of document.querySelectorAll('.tab')) b.onclick = () => {
+  state.fluxo = b.dataset.fluxo;
+  for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', String(t === b));
+  document.body.classList.toggle('exp', state.fluxo === 'exp');
+  fillPaises(); render();
+};
+
+// ---------------- indicadores
+function kpi(id, valor, pre, pos, chgNodes) {
+  const v = el(id); v.replaceChildren();
+  if (pre && valor !== '–') v.append(mk('small', pre));
+  v.append(document.createTextNode(valor));
+  if (pos && valor !== '–') v.append(mk('small', pos));
+  el(id + '-c').replaceChildren(...chgNodes);
+}
+function chg(v, antTxt, perAnt) {
+  if (v == null || !isFinite(v)) return [document.createTextNode(antTxt ? antTxt + ' em ' + perAnt : 'sem base de comparação em ' + perAnt)];
+  return [mk('b', pct(v), v >= 0 ? 'pos' : 'neg'), document.createTextNode(' vs ' + antTxt + ' em ' + perAnt)];
+}
+
+function renderKPIs() {
+  const { ano, mes } = janela();
+  const per = perTxt(ano, mes), perAnt = perTxt(ano - 1, mes);
+  const f = F();
+  el('t-kpi').textContent = f.nome + ' · indicadores de ' + per + (state.pais ? ' · ' + state.pais : '');
+  const cur = soma(porPais(ano, mes).values()), prev = soma(porPais(ano - 1, mes).values());
+  kpi('k-vol', nf(cur.t), '', 't', chg(varp(cur.t, prev.t), nf(prev.t) + ' t', perAnt));
+  kpi('k-fob', nf(cur.fob / 1e6, 1), 'US$', 'mi', chg(varp(cur.fob, prev.fob), usd(prev.fob / 1e6, 1) + ' mi', perAnt));
+  kpi('k-preco', nf(cur.preco, 2), 'US$', '/kg', cur.preco == null ? [document.createTextNode('volume abaixo de 1 t no período')] : chg(varp(cur.preco, prev.preco), prev.preco ? usd(prev.preco) : '', perAnt));
+  el('kpi-cif-box').hidden = state.fluxo !== 'imp';
+  if (state.fluxo === 'imp') kpi('k-cif', nf(cur.precoCif, 2), 'US$', '/kg', cur.precoCif == null ? [document.createTextNode('volume abaixo de 1 t no período')]
+    : [document.createTextNode('frete e seguro: ' + usd(cur.precoCif - cur.preco) + '/kg' + (prev.precoCif ? ' · era ' + usd(prev.precoCif) + ' em ' + perAnt : ''))]);
+  const lista = [...porPais(ano, mes, true).values()].sort((a, b) => b.kg - a.kg);
+  const totAll = lista.reduce((s, o) => s + o.kg, 0);
+  el('k-top-lbl').textContent = f.maior;
+  const top = lista[0];
+  kpi('k-top', top ? top.pais : '–', '', '', top ? [document.createTextNode(nf(top.kg / totAll * 100, 1) + '% do volume · ' + nf(top.kg / 1000) + ' t · ' + usd(top.kg >= 1000 ? top.fob / top.kg : null) + '/kg')] : []);
+  el('k-top').style.fontSize = top && top.pais.length > 14 ? '20px' : '';
+  const n = lista.filter(o => o.kg >= 1000).length, nAnt = [...porPais(ano - 1, mes, true).values()].filter(o => o.kg >= 1000).length;
+  kpi('k-npais', String(n), '', '', [document.createTextNode('com 1 t ou mais · eram ' + nAnt + ' em ' + perAnt)]);
+
+  const L = el('lede'); L.replaceChildren();
+  const B = (t) => mk('b', t);
+  if (!cur.kg) { L.textContent = 'Não há ' + f.nome.toLowerCase() + (state.pais ? ' com ' + state.pais : '') + ' em ' + per + '.'; return; }
+  const v = varp(cur.t, prev.t);
+  L.append('Em ', B(per), ', o Brasil ' + f.verbo + ' ', B(nf(cur.t) + ' t'), ' de borracha natural TSNR' + (state.pais ? (state.fluxo === 'imp' ? ' de ' : ' para ') + state.pais : ''));
+  if (v != null) L.append(' (', mk('span', pct(v), v >= 0 ? 'pos' : 'neg'), ' sobre ' + perAnt + ')');
+  L.append(', somando ', B(usd(cur.fob / 1e6, 1) + ' milhões FOB'), '. ');
+  if (cur.preco) L.append('O preço médio FOB foi de ', B(usd(cur.preco) + '/kg'), prev.preco ? ' (' + pct(varp(cur.preco, prev.preco)) + ')' : '', '. ');
+  if (!state.pais && lista.length >= 3) {
+    const p3 = lista.slice(0, 3), sh = (o) => nf(o.kg / totAll * 100, 0) + '%';
+    L.append('Os maiores ' + f.paises + ' foram ', B(p3[0].pais), ' (' + sh(p3[0]) + '), ', B(p3[1].pais), ' (' + sh(p3[1]) + ') e ', B(p3[2].pais), ' (' + sh(p3[2]) + ').');
+  }
+}
+
+// ---------------- gráficos
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#6b7280';
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.boxWidth = 8;
+Chart.defaults.plugins.legend.labels.boxHeight = 8;
+Chart.defaults.animation = false;
+const charts = {};
+function chart(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart(el(id), cfg); }
+const GRID = { color: '#eef0f3' }, NOGRID = { display: false };
+const tFmt = (v) => nf(v);
+// linha tracejada vertical com a média (gráfico de barras horizontais)
+const linhaMedia = {
+  id: 'linhaMedia',
+  afterDatasetsDraw(c, args, opts) {
+    if (opts.valor == null) return;
+    const { ctx, chartArea: a, scales } = c;
+    const x = scales.x.getPixelForValue(opts.valor);
+    if (x < a.left || x > a.right) return;
+    ctx.save(); ctx.strokeStyle = '#111827'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = '#111827'; ctx.font = '600 11px sans-serif';
+    const txt = 'média ' + nf(opts.valor, 2);
+    const w = ctx.measureText(txt).width;
+    ctx.textAlign = 'left'; ctx.fillText(txt, x + 4 + w > a.right ? x - w - 4 : x + 4, a.bottom - 6); ctx.restore();
+  },
+};
+
+function renderPlayers() {
+  const f = F(); const { ano, mes } = janela(); const per = perTxt(ano, mes), perAnt = perTxt(ano - 1, mes);
+  el('t-players').textContent = 'Maiores ' + f.paises + ' em ' + per;
+  el('h-top-vol').textContent = 'Maiores ' + f.paises + ' por volume';
+  el('n-top-vol').textContent = 'Toneladas em ' + per + ' (barra escura) e em ' + perAnt + ' (barra clara). Passe o mouse para ver participação e preço.';
+  const curM = porPais(ano, mes, true), prevM = porPais(ano - 1, mes, true);
+  const lista = [...curM.values()].sort((a, b) => b.kg - a.kg);
+  const tot = lista.reduce((s, o) => s + o.kg, 0);
+  const top = lista.slice(0, 10);
+  const cor = (o, a = 1) => state.pais && o.pais !== state.pais ? 'rgba(' + f.rgb + ',' + (0.2 * a) + ')' : 'rgba(' + f.rgb + ',' + a + ')';
+  chart('ch-top-vol', {
+    type: 'bar',
+    data: { labels: top.map(o => o.pais), datasets: [
+      { label: per, data: top.map(o => o.kg / 1000), backgroundColor: top.map(o => cor(o)), borderRadius: 4 },
+      { label: perAnt, data: top.map(o => { const p = prevM.get(o.pais); return p ? p.kg / 1000 : 0; }), backgroundColor: top.map(o => cor(o, 0.3)), borderRadius: 4 },
+    ] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { tooltip: { callbacks: {
+        label: (c) => c.dataset.label + ': ' + nf(c.parsed.x) + ' t',
+        afterBody: (it) => { const o = top[it[0].dataIndex], p = prevM.get(o.pais);
+          return [nf(o.kg / tot * 100, 1) + '% do volume em ' + per, 'Preço FOB: ' + usd(o.kg >= 1000 ? o.fob / o.kg : null) + '/kg', 'Variação do volume: ' + (p && p.kg >= 1000 ? pct(varp(o.kg, p.kg)) : '–')]; } } } },
+      scales: { x: { beginAtZero: true, grid: GRID, ticks: { callback: tFmt }, title: { display: true, text: 'toneladas' } }, y: { grid: NOGRID } } },
+  });
+  const share = lista.slice(0, 5).map(o => ({ pais: o.pais, kg: o.kg }));
+  const resto = lista.slice(5).reduce((s, o) => s + o.kg, 0);
+  if (resto > 0) share.push({ pais: 'Demais (' + (lista.length - 5) + ')', kg: resto });
+  chart('ch-share', {
+    type: 'doughnut',
+    data: { labels: share.map(o => o.pais), datasets: [{ data: share.map(o => o.kg / 1000), backgroundColor: share.map((o, i) => i < 5 ? f.paleta[i] : CINZA), borderColor: '#fff', borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '58%',
+      plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => c.label + ': ' + nf(c.parsed) + ' t (' + nf(share[c.dataIndex].kg / tot * 100, 1) + '%)' } } } },
+  });
+  const media = tot >= 1000 ? lista.reduce((s, o) => s + o.fob, 0) / tot : null;
+  const pp = lista.filter(o => o.kg >= 10000).slice(0, 12);
+  el('h-top-preco').textContent = 'Preço médio FOB por ' + f.pais;
+  el('n-top-preco').textContent = 'US$ por kg em ' + per + ' (ponto cheio) e em ' + perAnt + ' (ponto vazado), nos ' + f.paises + ' com pelo menos 10 t, em ordem de volume. A linha tracejada é a média de todos os ' + f.paises + ' em ' + per + '.';
+  const precoAnt = (o) => { const p = prevM.get(o.pais); return p && p.kg >= 1000 ? p.fob / p.kg : null; };
+  const vals = [...pp.map(o => o.fob / o.kg), ...pp.map(precoAnt).filter(v => v != null), ...(media ? [media] : [])];
+  const xmin = vals.length ? Math.floor((Math.min(...vals) - 0.1) * 10) / 10 : 0, xmax = vals.length ? Math.ceil((Math.max(...vals) + 0.1) * 10) / 10 : 1;
+  chart('ch-top-preco', {
+    type: 'line',
+    data: { labels: pp.map(o => o.pais), datasets: [
+      { label: perAnt, data: pp.map(precoAnt), showLine: false, pointRadius: 6, pointHoverRadius: 8, pointStyle: 'circle', backgroundColor: '#fff', borderColor: pp.map(o => cor(o, 0.6)), borderWidth: 2 },
+      { label: per, data: pp.map(o => o.fob / o.kg), showLine: false, pointRadius: 7, pointHoverRadius: 9, pointStyle: 'circle', backgroundColor: pp.map(o => cor(o)), borderColor: pp.map(o => cor(o)) },
+    ] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false, axis: 'y' },
+      plugins: { linhaMedia: { valor: media }, tooltip: { callbacks: {
+        label: (c) => c.dataset.label + ': ' + (c.parsed.x == null ? 'sem base (menos de 1 t)' : usd(c.parsed.x) + '/kg'),
+        afterBody: (it) => { const o = pp[it[0].dataIndex];
+          return ['Volume: ' + nf(o.kg / 1000) + ' t', 'Variação do preço: ' + pct(varp(o.fob / o.kg, precoAnt(o))), 'Diferença para a média: ' + usd(o.fob / o.kg - media) + '/kg']; } } } },
+      scales: { x: { type: 'linear', min: xmin, max: xmax, grid: GRID, ticks: { callback: (v) => nf(v, 2) }, title: { display: true, text: 'US$/kg (escala ajustada aos valores)' } },
+        y: { type: 'category', grid: { color: '#f3f4f6' }, offset: true } } },
+    plugins: [linhaMedia],
+  });
+}
+
+function renderTempo() {
+  const f = F(); const anos = anosSel();
+  const lbl = anos.map(a => a + (parcial(a) ? '*' : ''));
+  const noAno = (ano) => rows().filter(r => r.ano === ano && r.mes <= state.mes && doPais(r));
+  const tot = new Map();
+  for (const ano of anos) for (const r of noAno(ano)) tot.set(r.pais, (tot.get(r.pais) || 0) + r.kg);
+  const top = [...tot].sort((a, b) => b[1] - a[1]).slice(0, 5).map(d => d[0]);
+  const grupos = [...top, ...(tot.size > top.length ? ['Demais'] : [])];
+  const tAno = anos.map(ano => { const m = { _tot: 0 }; for (const r of noAno(ano)) { const g = top.includes(r.pais) ? r.pais : 'Demais'; m[g] = (m[g] || 0) + r.kg / 1000; m._tot += r.kg / 1000; } return m; });
+  chart('ch-vol-anual', {
+    type: 'bar',
+    data: { labels: lbl, datasets: grupos.map((g, i) => ({ label: g, data: tAno.map(m => m[g] || 0), backgroundColor: g === 'Demais' ? CINZA : f.paleta[i], stack: 's' })) },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { tooltip: { filter: (it) => it.parsed.y > 0, callbacks: { label: (c) => c.dataset.label + ': ' + nf(c.parsed.y) + ' t', footer: (it) => it.length ? 'Total: ' + nf(tAno[it[0].dataIndex]._tot) + ' t' : '' } } },
+      scales: { x: { stacked: true, grid: NOGRID }, y: { stacked: true, beginAtZero: true, grid: GRID, ticks: { callback: tFmt }, title: { display: true, text: 'toneladas' } } } },
+  });
+
+  const meses = [];
+  for (const ano of anos) for (let m = 1; m <= mesesDoAno(ano); m++) meses.push({ ano, mes: m });
+  const mens = meses.map(({ ano, mes }) => Object.assign({ lbl: MESES[mes - 1] + '/' + String(ano).slice(2) }, soma(rows().filter(r => r.ano === ano && r.mes === mes && doPais(r)))));
+  chart('ch-vol-mensal', {
+    type: 'bar',
+    data: { labels: mens.map(o => o.lbl), datasets: [{ label: 'Volume (t)', data: mens.map(o => o.t), backgroundColor: f.cor, borderRadius: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => nf(c.parsed.y) + ' t · preço ' + usd(mens[c.dataIndex].preco) + '/kg' } } },
+      scales: { x: { grid: NOGRID, ticks: { maxTicksLimit: 12, autoSkip: true, maxRotation: 0 } }, y: { beginAtZero: true, grid: GRID, ticks: { callback: tFmt }, title: { display: true, text: 'toneladas' } } } },
+  });
+
+  const sAno = anos.map(ano => soma(noAno(ano)));
+  const top3 = state.pais ? [] : top.slice(0, 3);
+  const nomeMedia = state.pais || 'Brasil';
+  const ds = [{ label: 'Média ' + nomeMedia + ' FOB', data: sAno.map(s => s.preco), borderColor: '#111827', backgroundColor: '#111827', borderWidth: 3, pointRadius: 4, tension: 0 }];
+  if (state.fluxo === 'imp') ds.push({ label: 'Média ' + nomeMedia + ' CIF', data: sAno.map(s => s.precoCif), borderColor: '#6b7280', backgroundColor: '#6b7280', borderDash: [6, 4], borderWidth: 2, pointRadius: 3, tension: 0 });
+  top3.forEach((p, i) => ds.push({ label: p + ' FOB', data: anos.map(ano => soma(noAno(ano).filter(r => r.pais === p)).preco), borderColor: f.paleta[i], backgroundColor: f.paleta[i], borderWidth: 2, pointRadius: 3, tension: 0, spanGaps: false }));
+  el('n-preco-anual').textContent = 'Valor do ano dividido pelo volume do ano' + (state.pais ? '' : ': média do Brasil e dos três maiores ' + f.paises) + (state.fluxo === 'imp' ? '. O CIF inclui frete e seguro.' : '.');
+  chart('ch-preco-anual', {
+    type: 'line', data: { labels: lbl, datasets: ds },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + (c.parsed.y == null ? '–' : usd(c.parsed.y) + '/kg') } } },
+      scales: { x: { grid: NOGRID }, y: { grid: GRID, ticks: { callback: (v) => nf(v, 2) }, title: { display: true, text: 'US$/kg' } } } },
+  });
+  chart('ch-preco-mensal', {
+    type: 'line',
+    data: { labels: mens.map(o => o.lbl), datasets: [{ label: 'Preço FOB', data: mens.map(o => o.kg >= 5000 ? o.preco : null), borderColor: f.cor, backgroundColor: f.cor, borderWidth: 2, pointRadius: 2, tension: 0, spanGaps: false }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => usd(c.parsed.y) + '/kg · ' + nf(mens[c.dataIndex].t) + ' t' } } },
+      scales: { x: { grid: NOGRID, ticks: { maxTicksLimit: 12, autoSkip: true, maxRotation: 0 } }, y: { grid: GRID, ticks: { callback: (v) => nf(v, 2) }, title: { display: true, text: 'US$/kg' } } } },
+  });
+}
+
+// ---------------- tabelas
+function sortableTable(id, cols, data, st, total) {
+  const sorted = [...data].sort((a, b) => {
+    const va = a[st.col], vb = b[st.col];
+    if (typeof va === 'string' || typeof vb === 'string') return (st.dir === 'asc' ? 1 : -1) * String(va).localeCompare(String(vb), 'pt-BR');
+    const na = va == null ? -Infinity : va, nb = vb == null ? -Infinity : vb;
+    return st.dir === 'asc' ? na - nb : nb - na;
+  });
+  const thead = mk('thead'), hr = mk('tr');
+  for (const c of cols) {
+    const th = mk('th', c.label + (st.col === c.field ? (st.dir === 'asc' ? ' ▲' : ' ▼') : ''));
+    if (c.title) th.title = c.title;
+    th.onclick = () => { if (st.col === c.field) st.dir = st.dir === 'asc' ? 'desc' : 'asc'; else { st.col = c.field; st.dir = c.text ? 'asc' : 'desc'; } sortableTable(id, cols, data, st, total); };
+    hr.append(th);
+  }
+  thead.append(hr);
+  const tbody = mk('tbody');
+  for (const r of [...sorted, ...(total ? [total] : [])]) {
+    const tr = mk('tr', null, r === total ? 'tot' : (r.thin ? 'thin' : ''));
+    for (const c of cols) { const td = mk('td'); c.render(td, r); tr.append(td); }
+    tbody.append(tr);
+  }
+  el(id).replaceChildren(thead, tbody);
+}
+const num = (field, d = 0) => (td, r) => { td.textContent = nf(r[field], d); if (r[field] == null) td.classList.add('muted'); };
+const vari = (field) => (td, r) => { const v = r[field]; td.textContent = pct(v); td.classList.add(v == null ? 'muted' : v >= 0 ? 'pos' : 'neg'); };
+
+const stPaises = { col: 't', dir: 'desc' };
+function renderTabPaises() {
+  const f = F(); const { ano, mes } = janela();
+  el('h-tab-paises').textContent = f.paises.charAt(0).toUpperCase() + f.paises.slice(1) + ' em ' + perTxt(ano, mes);
+  el('n-tab-paises').textContent = 'Comparado com ' + perTxt(ano - 1, mes) + '. Clique no cabeçalho para ordenar. Em cinza, países com menos de 10 t, cujo preço é pouco representativo.' + (state.pais ? ' O filtro de país não se aplica a esta tabela.' : '');
+  const curM = porPais(ano, mes, true), prevM = porPais(ano - 1, mes, true);
+  const tot = [...curM.values()].reduce((s, o) => s + o.kg, 0);
+  const pequenos = el('tab-pequenos').checked;
+  const linhas = [...curM.values()].filter(o => pequenos || o.kg >= 1000).map(o => {
+    const p = prevM.get(o.pais);
+    const preco = o.kg >= 1000 ? o.fob / o.kg : null, precoAnt = p && p.kg >= 1000 ? p.fob / p.kg : null;
+    return { pais: o.pais, t: o.kg / 1000, share: tot ? o.kg / tot * 100 : 0, fob: o.fob / 1000, preco, precoCif: state.fluxo === 'imp' && o.kg >= 1000 ? o.cif / o.kg : null,
+      tAnt: p ? p.kg / 1000 : 0, varT: p && p.kg >= 1000 ? varp(o.kg, p.kg) : null, precoAnt, varPreco: o.kg >= 10000 ? varp(preco, precoAnt) : null, thin: o.kg < 10000 };
+  });
+  const maxShare = Math.max(1, ...linhas.map(r => r.share));
+  const s = soma(curM.values()), sa = soma(prevM.values());
+  const total = { pais: 'Total', t: s.t, share: 100, fob: s.fob / 1000, preco: s.preco, precoCif: state.fluxo === 'imp' ? s.precoCif : null, tAnt: sa.t, varT: varp(s.kg, sa.kg), precoAnt: sa.preco, varPreco: varp(s.preco, sa.preco) };
+  const cols = [
+    { field: 'pais', label: 'País', text: true, render: (td, r) => { td.textContent = r.pais; } },
+    { field: 't', label: 'Volume (t)', render: num('t') },
+    { field: 'share', label: '% do volume', render: (td, r) => { if (r !== total) { const b = mk('span', null, 'bar'); b.style.width = Math.max(2, r.share / maxShare * 60) + 'px'; td.append(b); } td.append(nf(r.share, 1) + '%'); } },
+    { field: 'tAnt', label: 'Volume ano ant. (t)', render: num('tAnt') },
+    { field: 'varT', label: 'Var. volume', render: vari('varT') },
+    { field: 'fob', label: 'Valor FOB (US$ mil)', render: num('fob') },
+    { field: 'preco', label: 'Preço FOB', render: num('preco', 2) },
+    ...(state.fluxo === 'imp' ? [{ field: 'precoCif', label: 'Preço CIF', render: num('precoCif', 2) }] : []),
+    { field: 'precoAnt', label: 'Preço FOB ano ant.', render: num('precoAnt', 2) },
+    { field: 'varPreco', label: 'Var. preço', render: vari('varPreco') },
+  ];
+  sortableTable('tab-paises', cols, linhas, stPaises, total);
+}
+
+const stAnual = { col: 'ano', dir: 'asc' };
+function renderTabAnual() {
+  const linhas = anosSel().map(ano => {
+    const m = mesesDoAno(ano);
+    const s = soma(rows().filter(r => r.ano === ano && r.mes <= m && doPais(r)));
+    const sa = soma(rows().filter(r => r.ano === ano - 1 && r.mes <= m && doPais(r)));
+    const n = new Set(rows().filter(r => r.ano === ano && r.mes <= m && doPais(r) && r.kg >= 1000).map(r => r.pais)).size;
+    return { ano, t: s.t, varT: sa.kg ? varp(s.kg, sa.kg) : null, fob: s.fob / 1e6, preco: s.preco, varPreco: varp(s.preco, sa.preco), precoCif: state.fluxo === 'imp' ? s.precoCif : null, n };
+  });
+  const cols = [
+    { field: 'ano', label: 'Ano', render: (td, r) => { td.textContent = r.ano + (parcial(r.ano) ? '*' : ''); } },
+    { field: 't', label: 'Volume (t)', render: num('t') },
+    { field: 'varT', label: 'Var. volume', render: vari('varT') },
+    { field: 'fob', label: 'Valor FOB (US$ mi)', render: num('fob', 1) },
+    { field: 'preco', label: 'Preço FOB', render: num('preco', 2) },
+    ...(state.fluxo === 'imp' ? [{ field: 'precoCif', label: 'Preço CIF', render: num('precoCif', 2) }] : []),
+    { field: 'varPreco', label: 'Var. preço FOB', render: vari('varPreco') },
+    { field: 'n', label: 'Países', title: 'Países com pelo menos 1 t no ano', render: num('n') },
+  ];
+  sortableTable('tab-anual', cols, linhas, stAnual, null);
+}
+function renderMatriz() {
+  const f = F(); const anos = anosSel();
+  const v = new Map(); let max = 0;
+  for (const r of rows()) if (anos.includes(r.ano) && doPais(r)) { const k = r.ano + '|' + r.mes; v.set(k, (v.get(k) || 0) + r.kg / 1000); }
+  for (const x of v.values()) max = Math.max(max, x);
+  const thead = mk('thead'), hr = mk('tr');
+  hr.append(mk('th', 'Mês'), ...anos.map(a => mk('th', String(a)))); thead.append(hr);
+  const tbody = mk('tbody');
+  for (let m = 1; m <= 12; m++) {
+    const tr = mk('tr'); tr.append(mk('td', MESES_L[m - 1]));
+    for (const a of anos) {
+      const x = v.get(a + '|' + m);
+      const td = mk('td', x ? nf(x) : '–', x ? '' : 'muted');
+      if (x) td.style.background = 'rgba(' + f.rgb + ',' + (0.06 + 0.5 * x / max).toFixed(3) + ')';
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  const tt = mk('tr', null, 'tot'); tt.append(mk('td', 'Total'));
+  for (const a of anos) { let s = 0; for (let m = 1; m <= 12; m++) s += v.get(a + '|' + m) || 0; tt.append(mk('td', nf(s) + (ultimoMes(a) < 12 ? '*' : ''))); }
+  tbody.append(tt);
+  el('tab-matriz').replaceChildren(thead, tbody);
+}
+
+function render() {
+  renderKPIs();
+  renderPlayers();
+  renderTempo();
+  renderTabPaises();
+  renderTabAnual();
+  renderMatriz();
+}
+
+el('data-date').textContent = MESES_L[MES_FIM - 1].toLowerCase() + ' de ' + ANO_FIM;
+el('gen-date').textContent = GERADO;
+setupFilters();
+render();
+</script>
+</body>
+</html>
